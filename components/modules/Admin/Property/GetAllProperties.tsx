@@ -1,258 +1,149 @@
 "use client";
 
 import { Button } from "@heroui/button";
-import {
-  getKeyValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableHeader,
-  TableRow,
-} from "@heroui/table";
-import { addToast } from "@heroui/toast";
+import { Image } from "@heroui/image";
 import { useState } from "react";
 
-import { PropertyType } from "../../../../types/admin/proprity-type";
+import PropertyContents from "./_component/PropertyContents";
+import PropertyForm from "./_component/PropertyForm";
+import PropertyTrash from "./_component/PropertyTrash";
 
-import { CreateProperty } from "./_component/CreateProprity";
-import PropertyDetail from "./_component/PropertyDetail";
-
+import DataTable, { Column } from "@/components/common/Admin/data-table";
+import IconButton from "@/components/common/Admin/icon-button";
+import PageHeader from "@/components/common/Admin/page-header";
+import Pagination from "@/components/common/pagination";
+import { FALLBACK_IMAGE, PROPERTY_STATUS } from "@/constants";
 import {
-  useCreateTypePropertiesMutation,
-  useDeletePropertyMutation,
   useGetPropritiesQuery,
-  useUpdatePropertyMutation,
+  useMoveToTrashMutation,
 } from "@/store/queries/proprities";
-import { columns } from "@/types";
+import { PropertyType } from "@/types/admin/proprity-type";
+import { formatAddress, formatDate, formatPrice } from "@/utils/format";
+import { notifyResult } from "@/utils/notify";
+
+type View =
+  | { name: "list" | "trash" | "create" }
+  | { name: "edit" | "contents"; property: PropertyType };
 
 const GetAllProperties = () => {
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [selectedProperty, setSelectedProperty] = useState<PropertyType | null>(
-    null,
-  );
-  const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
-  const [selectedPropertyId, setSelectedPropertyId] = useState<number | null>(
-    null,
-  );
-  const [selectedType, setSelectedType] = useState<string>("Apartment"); // Default type
+  const [view, setView] = useState<View>({ name: "list" });
+  const [query, setQuery] = useState({ page: 1, name: "" });
+  const { data, isLoading, error } = useGetPropritiesQuery({
+    ...query,
+    limit: 10,
+  });
+  const [moveToTrash] = useMoveToTrashMutation();
 
-  const {
-    data: properties,
-    isLoading,
-    error,
-    refetch,
-  } = useGetPropritiesQuery();
-  const [updateProperty] = useUpdatePropertyMutation();
-  const [deleteProperty] = useDeletePropertyMutation();
-  const [createTypeProperty] = useCreateTypePropertiesMutation();
+  const showList = () => setView({ name: "list" });
 
-  const handleSave = async (updatedProperty: PropertyType) => {
-    try {
-      await updateProperty(updatedProperty).unwrap();
-      refetch();
-      addToast({
-        title: "Thông Báo",
-        description: "Lưu thành công",
-        color: "success",
-      });
-    } catch {
-      addToast({
-        title: "Lỗi",
-        description: "Lưu không thành công",
-        color: "danger",
-      });
+  const handleDelete = (property: PropertyType) => {
+    if (window.confirm(`Chuyển "${property.name}" vào thùng rác?`)) {
+      notifyResult(
+        moveToTrash(property.property_id).unwrap(),
+        "Đã chuyển dự án vào thùng rác",
+      );
     }
   };
 
-  const handleDelete = async (propertyId: number) => {
-    if (window.confirm("Bạn có chắc chắn muốn xóa không?")) {
-      try {
-        await deleteProperty(propertyId).unwrap();
-        addToast({
-          title: "Thông Báo",
-          description: "Đã xóa Dự Án thành công",
-          color: "success",
-        });
-        refetch();
-      } catch {
-        addToast({
-          title: "Lỗi",
-          description: "Xóa Dự Án không thành công",
-          color: "danger",
-        });
-      }
-    }
-  };
-
-  const handleCreateType = async () => {
-    if (selectedPropertyId === null) return;
-    try {
-      await createTypeProperty({
-        id: selectedPropertyId,
-        nameType: selectedType,
-      }).unwrap();
-      setIsTypeModalOpen(false);
-      refetch();
-      addToast({
-        title: "Thông Báo",
-        description: "Đã tạo loại bất động sản",
-        color: "success",
-      });
-    } catch {
-      addToast({
-        title: "Lỗi",
-        description: "Tạo loại không thành công",
-        color: "danger",
-      });
-    }
-  };
-
-  // Tách biểu thức ternary lồng ghép thành hàm riêng
-  const renderTypePropertiesCell = (property: PropertyType) => {
-    if (property.type_properties?.length > 0) {
-      return property.type_properties[0].typePropertiesName; // Assuming typePropertiesName is a string or enum key
-    }
-
-    return (
-      <Button
-        color="primary"
-        size="sm"
-        onPress={() => {
-          setSelectedPropertyId(property.property_id);
-          setIsTypeModalOpen(true);
-        }}
-      >
-        Tạo Loại
-      </Button>
-    );
-  };
-
-  const updatedColumns = [
-    ...columns,
+  const columns: Column<PropertyType>[] = [
+    { label: "Mã", render: (property) => property.property_id },
     {
-      key: "typeProperties",
-      label: "Loại bất động sản",
+      label: "Dự án",
+      render: (property) => (
+        <div className="flex min-w-64 gap-3">
+          <Image
+            removeWrapper
+            alt=""
+            className="h-14 w-20 shrink-0 object-cover"
+            src={property.thumbnail_url || FALLBACK_IMAGE}
+          />
+          <div>
+            <p className="font-medium">{property.name}</p>
+            <p className="text-default-500">{formatAddress(property)}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      label: "Loại",
+      render: (property) => property.type_propertys.typePropertiesName,
+    },
+    { label: "Giá", render: (property) => formatPrice(property.price) },
+    { label: "Diện tích", render: (property) => `${property.area} m²` },
+    {
+      label: "Trạng thái",
+      render: (property) => PROPERTY_STATUS[property.status],
+    },
+    {
+      label: "Ngày tạo",
+      render: (property) => formatDate(property.created_at),
+    },
+    {
+      label: "Thao tác",
+      render: (property) => (
+        <div className="flex">
+          <IconButton
+            icon="mdi:pencil"
+            label="Sửa"
+            onPress={() => setView({ name: "edit", property })}
+          />
+          <IconButton
+            icon="mdi:text-box-edit-outline"
+            label="Nội dung chi tiết"
+            onPress={() => setView({ name: "contents", property })}
+          />
+          <IconButton
+            color="danger"
+            icon="mdi:trash-can"
+            label="Chuyển vào thùng rác"
+            onPress={() => handleDelete(property)}
+          />
+        </div>
+      ),
     },
   ];
 
+  if (view.name === "trash") return <PropertyTrash onClose={showList} />;
+  if (view.name === "contents") {
+    return (
+      <PropertyContents
+        propertyId={view.property.property_id}
+        onClose={showList}
+      />
+    );
+  }
+
   return (
     <>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Quản Lý Bất Động Sản</h1>
-        <Button color="primary" onPress={() => setIsCreateModalOpen(true)}>
+      <PageHeader
+        searchPlaceholder="Tìm theo tên dự án"
+        title="Quản Lý Bất Động Sản"
+        onSearch={(name) => setQuery({ page: 1, name })}
+      >
+        <Button variant="bordered" onPress={() => setView({ name: "trash" })}>
+          Thùng rác
+        </Button>
+        <Button color="secondary" onPress={() => setView({ name: "create" })}>
           Thêm Mới +
         </Button>
-      </div>
+      </PageHeader>
+      <DataTable
+        columns={columns}
+        error={error}
+        isLoading={isLoading}
+        label="Danh sách bất động sản"
+        rowKey={(property) => property.property_id}
+        rows={data?.properties}
+      />
+      <Pagination
+        page={query.page}
+        totalPage={data?.totalPage}
+        onChange={(page) => setQuery({ ...query, page })}
+      />
 
-      {isLoading && (
-        <div className="text-center text-gray-500">Đang tải...</div>
-      )}
-      {error && (
-        <div className="text-center text-red-500">Lỗi khi tải dữ liệu</div>
-      )}
-
-      {selectedProperty ? (
-        <PropertyDetail
-          property={selectedProperty}
-          onClose={() => setSelectedProperty(null)}
-          onDelete={handleDelete}
-          onSave={handleSave}
-        />
-      ) : (
-        <>
-          <div className="overflow-x-auto">
-            <Table
-              aria-label="Bảng danh sách bất động sản"
-              className="min-w-full"
-            >
-              <TableHeader>
-                {updatedColumns.map((column) => (
-                  <TableColumn
-                    key={column.key}
-                    className="bg-gray-50 font-semibold text-gray-700"
-                  >
-                    {column.label}
-                  </TableColumn>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {properties?.map((property: PropertyType) => (
-                  <TableRow
-                    key={property.property_id}
-                    className="cursor-pointer hover:bg-gray-100 transition-colors duration-200"
-                    onClick={() => setSelectedProperty(property)}
-                  >
-                    {(columnKey) => (
-                      <TableCell className="py-3 px-4">
-                        {columnKey === "typeProperties"
-                          ? renderTypePropertiesCell(property)
-                          : getKeyValue(property, columnKey)}
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          <CreateProperty
-            isOpen={isCreateModalOpen}
-            onClose={() => setIsCreateModalOpen(false)}
-            onSubmit={() => {
-              refetch();
-            }}
-          />
-
-          {isTypeModalOpen && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-              <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
-                <h2 className="text-lg font-bold mb-4 text-gray-800">
-                  Chọn Loại Bất Động Sản
-                </h2>
-                <select
-                  className="w-full p-3 border rounded-lg mb-4 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                  value={selectedType}
-                  onChange={(e) => setSelectedType(e.target.value)}
-                >
-                  <option value="Apartment">Căn hộ</option>
-                  <option value="OfficeBuilding">Tòa nhà văn phòng</option>
-                  <option value="ShoppingCenter">Trung tâm mua sắm</option>
-                  <option value="NewUrbanArea">Khu đô thị mới</option>
-                  <option value="MixedUseDevelopment">
-                    Phát triển đa chức năng
-                  </option>
-                  <option value="SocialHousing">Nhà ở xã hội</option>
-                  <option value="EcoResort">Khu nghỉ dưỡng sinh thái</option>
-                  <option value="IndustrialPark">Khu công nghiệp</option>
-                  <option value="SemiDetachedVilla">Biệt thự song lập</option>
-                  <option value="Shophouse">Nhà phố thương mại</option>
-                  <option value="Townhouse">Nhà phố</option>
-                  <option value="OtherProject">Dự án khác</option>
-                  <option value="BeachLand">Đất ven biển</option>
-                  <option value="PerennialCropLand">
-                    Đất trồng cây lâu năm
-                  </option>
-                  <option value="Villa">Biệt thự</option>
-                  <option value="ResidentialPlot">Đất ở</option>
-                  <option value="StreetHouse">Nhà mặt phố</option>
-                  <option value="LuxuryApartment">Căn hộ cao cấp</option>
-                </select>
-                <div className="flex justify-end gap-2">
-                  <Button color="primary" onPress={handleCreateType}>
-                    Tạo
-                  </Button>
-                  <Button
-                    color="danger"
-                    onPress={() => setIsTypeModalOpen(false)}
-                  >
-                    Hủy
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-        </>
+      {view.name === "create" && <PropertyForm onClose={showList} />}
+      {view.name === "edit" && (
+        <PropertyForm property={view.property} onClose={showList} />
       )}
     </>
   );

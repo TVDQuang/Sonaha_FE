@@ -1,110 +1,79 @@
-import { addToast } from "@heroui/toast";
-
 import { baseApi } from "../base";
 
-import { propritiesEndpoint } from "@/constants/endpoints";
-import { PropertyType } from "@/types/admin/proprity-type";
+import { propritiesEndpoint, withId } from "@/constants/endpoints";
+import {
+  PropertyFilter,
+  PropertyPage,
+  PropertyType,
+  TrashedProperty,
+} from "@/types/admin/proprity-type";
 
 export const propritiesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getProprities: builder.query<any, void>({
-      query: () => ({
-        url: propritiesEndpoint.GET_ALL_PROPRITIES,
-        method: "GET",
-      }),
+    getProprities: builder.query<PropertyPage, PropertyFilter>({
+      query: (params) => ({ url: propritiesEndpoint.LIST, params }),
+      providesTags: ["Property"],
     }),
-
-    getPropritiesID: builder.mutation<any, number>({
-      query: (id) => ({
-        url: `${propritiesEndpoint.GET_ID_PROPRITIES.replace("{ID}", id.toString())}`,
-        method: "GET",
-      }),
+    getDetailProperties: builder.query<
+      { detailProperty: PropertyType },
+      number
+    >({
+      query: (id) => withId(propritiesEndpoint.DETAIL, id),
+      providesTags: ["Property"],
     }),
-
-    createProprity: builder.mutation<any, any>({
-      query: (newProprity) => ({
-        url: propritiesEndpoint.CRAETE_PROPERTY,
+    createProprity: builder.mutation<unknown, FormData>({
+      query: (body) => ({
+        url: propritiesEndpoint.CREATE,
         method: "POST",
-        body: newProprity,
-        formData: true,
+        body,
       }),
-      extraOptions: {
-        onSuccess: () => {
-          addToast({
-            title: "Thông Báo",
-            description: "Thêm Dự Án thành công",
-            color: "success",
-          });
-        },
-      },
+      invalidatesTags: ["Property", "Stats"],
+    }),
+    updateProperty: builder.mutation<unknown, { id: number; body: FormData }>({
+      query: ({ id, body }) => ({
+        url: withId(propritiesEndpoint.UPDATE, id),
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["Property", "Stats"],
     }),
 
-    //nó bị sao a
-
-    deleteProperty: builder.mutation<void, number>({
+    // Thùng rác
+    getTrash: builder.query<{ count: number; data: TrashedProperty[] }, void>({
+      query: () => propritiesEndpoint.TRASH,
+      providesTags: ["Property"],
+    }),
+    moveToTrash: builder.mutation<unknown, number>({
       query: (id) => ({
-        url: propritiesEndpoint.Del_ID_PROPRITIES.replace(
-          "{ID}",
-          id.toString(),
-        ),
+        url: withId(propritiesEndpoint.MOVE_TO_TRASH, id),
+        method: "PATCH",
+      }),
+      invalidatesTags: ["Property", "Stats"],
+    }),
+    restoreProperty: builder.mutation<unknown, number>({
+      query: (id) => ({
+        url: withId(propritiesEndpoint.RESTORE, id),
+        method: "PATCH",
+      }),
+      invalidatesTags: ["Property", "Stats"],
+    }),
+    deleteProperty: builder.mutation<unknown, number>({
+      query: (id) => ({
+        url: withId(propritiesEndpoint.DELETE, id),
         method: "DELETE",
       }),
-    }),
-
-    updateProperty: builder.mutation<PropertyType, Partial<PropertyType>>({
-      query: ({ ...data }) => ({
-        url: propritiesEndpoint.UPDATE_ID_PROPRITIES,
-        method: "PUT",
-        body: data,
-      }),
-    }),
-    getFilterApi: builder.query<
-      any,
-      {
-        type?: string;
-        page?: number;
-        limit?: number;
-        province?: string;
-        district?: string;
-        price?: string;
-      }
-    >({
-      query: (params) => ({
-        url: propritiesEndpoint.FILTER_PROPERTIES,
-        method: "GET",
-        params: {
-          type: params.type,
-          page: params.page,
-          limit: params.limit,
-          province: params.province,
-          district: params.district,
-          price: params.price,
-        },
-      }),
-    }),
-    getDetailProperties: builder.query<any, any>({
-      query: (id) => ({
-        url: propritiesEndpoint.DETAIL_PROPERTIES.replaceAll("{id}", id),
-        method: "GET",
-      }),
-    }),
-    
-    createTypeProperties: builder.mutation<any, { id: number; nameType: string }>({
-      query: ({ id, nameType }) => ({
-        url: `${propritiesEndpoint.CREATE_TYPE_PROPERTIES.replace('{id}', id.toString())}?nameType=${nameType}`,
-        method: 'POST',
-      }),
+      invalidatesTags: ["Property", "Stats"],
     }),
   }),
 });
 
 export const {
   useGetPropritiesQuery,
-  useGetPropritiesIDMutation, // cais nay lam mutation moi dung
-  useCreateProprityMutation,
-  useDeletePropertyMutation,
-  useUpdatePropertyMutation,
-  useGetFilterApiQuery,
   useGetDetailPropertiesQuery,
-  useCreateTypePropertiesMutation // mutaion
+  useCreateProprityMutation,
+  useUpdatePropertyMutation,
+  useGetTrashQuery,
+  useMoveToTrashMutation,
+  useRestorePropertyMutation,
+  useDeletePropertyMutation,
 } = propritiesApi;

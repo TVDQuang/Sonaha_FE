@@ -1,27 +1,24 @@
 import { baseApi } from "../base";
 
-import { contactEndpoint } from "@/constants/endpoints";
+import { contactEndpoint, withId } from "@/constants/endpoints";
+import { ContactData, ContactForm, Page, PageParams } from "@/types";
 
 export const contactApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getAllContact: builder.query<any, any>({
-      query: () => ({
-        url: contactEndpoint.GET_CONTACT,
-        method: "GET",
-      }),
+    getAllContact: builder.query<Page<ContactForm>, PageParams>({
+      query: (params) => ({ url: contactEndpoint.LIST, params }),
+      providesTags: ["Contact"],
     }),
-    sendContact: builder.mutation<any, any>({
-      query: (params) => ({
-        url: contactEndpoint.SEND_CONTACT,
-        method: "POST",
-        body: params,
-      }),
+    sendContact: builder.mutation<unknown, ContactData>({
+      query: (body) => ({ url: contactEndpoint.LIST, method: "POST", body }),
+      invalidatesTags: ["Contact", "Stats"],
     }),
-    deleteContact: builder.mutation<any, any>({
+    deleteContact: builder.mutation<unknown, string>({
       query: (id) => ({
-        url: contactEndpoint.DELETE_CONTACT.replace("{id}", id),
+        url: withId(contactEndpoint.DETAIL, id),
         method: "DELETE",
       }),
+      invalidatesTags: ["Contact", "Stats"],
     }),
   }),
 });

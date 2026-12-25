@@ -1,5 +1,4 @@
 "use client";
-import { Image } from "@heroui/image";
 import {
   Modal,
   ModalBody,
@@ -13,6 +12,7 @@ import { useEffect, useState } from "react";
 
 import { useSendContactMutation } from "@/store/queries/contact";
 import { ContactData, ContactErrors, ContactFields } from "@/types";
+import { getErrorMessage } from "@/utils/notify";
 
 const Contact = () => {
   const [scrollPosition, setScrollPosition] = useState(0);
@@ -112,7 +112,13 @@ const Contact = () => {
           color: "success",
         });
         closeModal();
-      } catch {}
+      } catch (error) {
+        addToast({
+          title: "Gửi không thành công",
+          description: getErrorMessage(error),
+          color: "danger",
+        });
+      }
     }
   };
 
@@ -131,11 +137,7 @@ const Contact = () => {
         rel="noopener noreferrer"
         target="_blank"
       >
-        <Image
-          alt="Zalo Icon"
-          className="w-8 h-8 text-white rounded-full"
-          src="https://sonagift.vn/upload/photo/images-1730705270.png"
-        />
+        <Icon className="w-8 h-8 text-white" icon="simple-icons:zalo" />
       </a>
 
       <a

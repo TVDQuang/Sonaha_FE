@@ -1,91 +1,80 @@
 "use client";
 
-import Carousel, { CarouselImage } from "@/components/common/carousel";
+import NextLink from "next/link";
+import { ReactNode } from "react";
+
+import Carousel from "@/components/common/carousel";
+import NewsCard from "@/components/common/news-card";
+import PropertyCard from "@/components/common/property-card";
+import QueryState from "@/components/common/query-state";
+import { FALLBACK_IMAGE, PROPERTY_STATUS } from "@/constants";
+import { useGetArticlesQuery } from "@/store/queries/article";
 import { useGetBannerQuery } from "@/store/queries/banner";
+import { useGetPropritiesQuery } from "@/store/queries/proprities";
+
+interface SectionProps {
+  title: string;
+  href: string;
+  children: ReactNode;
+}
+
+const Section = ({ title, href, children }: SectionProps) => (
+  <section className="container m-auto px-4 pt-12">
+    <div className="mb-6 flex items-end justify-between">
+      <h2 className="text-2xl font-bold uppercase">{title}</h2>
+      <NextLink className="text-secondary hover:underline" href={href}>
+        Xem tất cả
+      </NextLink>
+    </div>
+    {children}
+  </section>
+);
 
 function HomePage() {
-  // Sử dụng hook để lấy dữ liệu banner
-  const { data: banners, isLoading, error } = useGetBannerQuery(undefined);
-
-  // Chuyển đổi dữ liệu banner thành định dạng carouselImage nếu cần
-  const carouselImages: CarouselImage[] =
-    banners?.map((banner: any) => ({
-      src: banner.image_url, // Giả sử banner có field imageUrl, điều chỉnh theo API thực tế
-      alt: banner.title || "Banner", // Giả sử có title, điều chỉnh theo API
-    })) || [];
-
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
-
-  if (error) {
-    return <div>Error loading banners</div>;
-  }
+  const { data: banners } = useGetBannerQuery();
+  const properties = useGetPropritiesQuery({ limit: 6 });
+  const news = useGetArticlesQuery({ kind: "news", limit: 3 });
 
   return (
-    <div className="w-">
-      <Carousel images={carouselImages} />
-      <div className="container pt-10 m-auto">
-        <div className="">
-          <p>
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit. In at arcu
-            vestibulum, blandit est eu, auctor quam. Suspendisse scelerisque
-            volutpat arcu ut commodo. Suspendisse eu turpis vitae justo
-            sollicitudin fermentum. Donec laoreet arcu elit, at tempus nulla
-            rutrum quis. Praesent tortor nibh, bibendum in auctor in, pharetra
-            consequat libero. Vestibulum est lacus, convallis non feugiat quis,
-            lobortis nec nulla. Nunc efficitur in sem sit amet consectetur.
-            Aliquam accumsan fringilla orci, eu hendrerit urna efficitur sit
-            amet. Cras vitae iaculis odio. Suspendisse faucibus, velit ac
-            viverra sagittis, lacus justo lobortis mi, quis interdum tortor elit
-            a quam. Suspendisse tristique vel metus quis convallis. Aenean
-            sollicitudin odio risus, ut dignissim dolor facilisis eu. Maecenas
-            porta commodo nisi, in pellentesque mauris mollis vitae. Sed
-            lobortis accumsan arcu, quis mollis tellus interdum aliquam.
-            Curabitur sed quam dignissim, sollicitudin dui vitae, mattis nisi.
-            Nunc in nibh non elit tristique ultrices. Etiam laoreet lorem sed ex
-            mollis pharetra. Phasellus volutpat ex id sem tempor sodales.
-            Pellentesque orci orci, convallis ut ligula at, ultrices facilisis
-            purus. Sed efficitur quam congue, tincidunt nibh nec, dictum magna.
-            Nullam suscipit libero diam, eu auctor mauris euismod in. Mauris
-            tempor finibus felis quis tempus. Ut sit amet pharetra nisl. Fusce
-            eget nunc at ipsum bibendum vestibulum. Vivamus id vehicula lorem.
-            Ut pretium enim eu metus sagittis, ut cursus ligula dignissim.
-            Suspendisse sed odio id ligula pulvinar mollis nec quis arcu. Morbi
-            massa enim, vehicula id urna in, rutrum tempor arcu. Ut urna justo,
-            faucibus non cursus non, pellentesque molestie libero. Aenean
-            fermentum mauris vitae nulla pharetra sodales. Integer quis urna
-            quis metus pellentesque convallis vitae ut diam. Suspendisse
-            potenti. Mauris hendrerit orci ante, ut fermentum ligula bibendum
-            ac. Maecenas at risus a ligula pulvinar lacinia. Morbi elit ipsum,
-            dictum ut risus et, porttitor porta mi. Vestibulum in ex quis sapien
-            volutpat mattis. Praesent aliquet tincidunt turpis, et ultricies
-            justo ultrices sit amet. Cras facilisis sem ultricies sem dignissim,
-            ac tincidunt ipsum tincidunt. Curabitur eu erat volutpat, convallis
-            lacus eu, tempor lorem. In hac habitasse platea dictumst. Nam
-            sollicitudin, mi vel posuere maximus, purus ex congue tortor, ac
-            pretium velit tellus vitae quam. Aliquam nec ligula dolor. Donec at
-            purus neque. Proin efficitur massa eu sem eleifend venenatis. Aenean
-            id tincidunt quam, tincidunt bibendum neque. Curabitur dignissim
-            bibendum libero, eu hendrerit ex blandit condimentum. Donec cursus
-            est ac felis lacinia pellentesque. Suspendisse vitae consequat
-            justo, eget rhoncus tellus. Class aptent taciti sociosqu ad litora
-            torquent per conubia nostra, per inceptos himenaeos. Mauris blandit
-            mattis leo, at ullamcorper dolor facilisis vitae. Etiam consequat,
-            risus ac accumsan ullamcorper, tellus nisi feugiat libero, et
-            faucibus mauris risus ut tortor. Suspendisse rhoncus blandit massa,
-            molestie porttitor enim mollis ut. Nulla venenatis ligula ut
-            pellentesque lobortis. Quisque felis purus, tincidunt quis
-            vestibulum nec, accumsan sed purus. Fusce neque nunc, aliquam
-            hendrerit scelerisque ut, varius eu sem. Cras posuere lorem nec
-            tempus dignissim. Sed nisi lectus, elementum sed blandit in,
-            dignissim non neque. Curabitur vitae pretium mi. Sed lobortis vel
-            augue et malesuada. Vestibulum gravida in nisi ut aliquam. Nulla ut
-            libero pharetra, aliquet sapien sed, maximus massa.
-          </p>
-          {/* Các đoạn lorem ipsum khác giữ nguyên */}
+    <div className="pb-16">
+      {banners?.data.length ? (
+        <Carousel
+          images={banners.data.map((banner) => ({
+            id: banner.property_id,
+            src: banner.thumbnail_url || FALLBACK_IMAGE,
+            title: banner.name,
+            des: PROPERTY_STATUS[banner.status],
+            href: `/chi-tiet/${banner.property_id}`,
+          }))}
+        />
+      ) : (
+        // Keeps the content clear of the fixed navigation bar
+        <div className="h-24" />
+      )}
+
+      <Section href="/du-an" title="Dự án mới nhất">
+        <QueryState
+          emptyText="Chưa có dự án nào"
+          error={properties.error}
+          isEmpty={properties.data?.totalItems === 0}
+          isLoading={properties.isLoading}
+        />
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {properties.data?.properties.map((property) => (
+            <PropertyCard key={property.property_id} property={property} />
+          ))}
         </div>
-      </div>
+      </Section>
+
+      {!!news.data?.data.length && (
+        <Section href="/tin-tuc" title="Tin tức">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {news.data.data.map((article) => (
+              <NewsCard key={article.id} article={article} />
+            ))}
+          </div>
+        </Section>
+      )}
     </div>
   );
 }

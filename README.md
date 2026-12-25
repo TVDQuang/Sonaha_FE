@@ -6,6 +6,14 @@
 	- (Do mới đổi tên từ NextUI sang HeroUI nên vẫn còn nhiều tài liệu sử dụng `NextUI`, nếu google heroui mà ra heroin thì nên chuyển sang nextui 🤣)
 - Tailwind: https://tailwindcss.com/
 - Redux Toolkit: https://redux-toolkit.js.org/introduction/getting-started
+## Chạy dự án
+```bash
+npm install
+echo "NEXT_PUBLIC_ENDPOINT=http://localhost:8080" > .env.local # địa chỉ của sonaha-backend
+npm run dev
+```
+- Các gói `@heroui/*` phải giữ đúng phiên bản trong `package.json`, bản mới hơn cần Tailwind 4
+- Trang quản trị ở `/admin`; menu và quyền xem từng trang nằm trong `constants/admin-menu.ts`
 ## How to code
 ### Router
 

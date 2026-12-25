@@ -2,7 +2,7 @@ import { getCookie, setCookie } from "cookies-next";
 import Cookies from "js-cookie";
 import _ from "lodash";
 
-import { ACCESS_TOKEN } from "@/constants";
+import { ACCESS_TOKEN, REFRESH_TOKEN } from "@/constants";
 
 const webStorageClient = {
   set(key: string, rawValue: any, option?: any) {
@@ -37,6 +37,19 @@ const webStorageClient = {
 
   getToken() {
     return getCookie(ACCESS_TOKEN) as string;
+  },
+
+  setRefreshToken(value: string, option?: any) {
+    setCookie(REFRESH_TOKEN, value, option);
+  },
+
+  getRefreshToken() {
+    return getCookie(REFRESH_TOKEN) as string;
+  },
+
+  clearSession() {
+    this.remove(ACCESS_TOKEN);
+    this.remove(REFRESH_TOKEN);
   },
 };
 

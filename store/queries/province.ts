@@ -1,32 +1,22 @@
 import { baseApi } from "../base";
 
-import { provinceEndpoint } from "@/constants/endpoints";
+import { provinceEndpoint, withId } from "@/constants/endpoints";
+import { Province } from "@/types";
 
 export const provinceApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getProvince: builder.query<any, void>({
-      query: () => ({
-        url: provinceEndpoint.GET_ALL_PROVINCE,
-        method: "GET",
-      }),
+    getProvince: builder.query<Province[], void>({
+      query: () => provinceEndpoint.GET_ALL_PROVINCE,
     }),
-    getDistricts: builder.mutation<any, string>({
-      query: (provinceID) => ({
-        url: provinceEndpoint.GET_DISTRICTS.replace("{provinceID}", provinceID),
-        method: "GET",
-      }),
+    getDistricts: builder.query<Province[], string>({
+      query: (provinceCode) =>
+        withId(provinceEndpoint.GET_DISTRICTS, provinceCode),
     }),
-    getWards: builder.mutation<any, string>({
-      query: (districtID) => ({
-        url: provinceEndpoint.GET_WARDS.replace("{districtID}", districtID),
-        method: "GET",
-      }),
+    getWards: builder.query<Province[], string>({
+      query: (districtCode) => withId(provinceEndpoint.GET_WARDS, districtCode),
     }),
   }),
 });
 
-export const {
-  useGetProvinceQuery,
-  useGetWardsMutation,
-  useGetDistrictsMutation,
-} = provinceApi;
+export const { useGetProvinceQuery, useGetDistrictsQuery, useGetWardsQuery } =
+  provinceApi;

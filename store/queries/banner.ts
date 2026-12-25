@@ -1,54 +1,33 @@
-import { addToast } from "@heroui/toast";
-
 import { baseApi } from "../base";
 
-import { bannerEndpoint } from "@/constants/endpoints";
+import { bannerEndpoint, withId } from "@/constants/endpoints";
+import { PropertyBanner } from "@/types/admin/proprity-type";
 
+type BannerList = { count: number; data: PropertyBanner[] };
+
+/** Every property has a banner: its thumbnail, switched on or off. */
 export const bannerApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getBanner: builder.query<any, any>({
-      query: () => ({
-        url: bannerEndpoint.GET_ALL_BANNER,
-        method: "GET",
-      }),
+    getBanner: builder.query<BannerList, void>({
+      query: () => bannerEndpoint.PUBLIC,
+      providesTags: ["Property"],
     }),
-    createBanner: builder.mutation<any, any>({
-      query: (newBanner) => ({
-        url: bannerEndpoint.CREATE_BANNER,
-        method: "POST",
-        body: newBanner,
-      }),
-      extraOptions: {
-        onSuccess: () => {
-          addToast({
-            title: "Thông Báo",
-            description: "Thêm Banner thành công",
-            color: "success",
-          });
-        },
-      },
+    getAllBanner: builder.query<BannerList, void>({
+      query: () => bannerEndpoint.ALL,
+      providesTags: ["Property"],
     }),
-
-    deleteBanner: builder.mutation<any, any>({
-      query: (id) => ({
-        url: bannerEndpoint.DELETE_BANNER.replace("{id}", id),
-        method: "DELETE",
+    toggleBanner: builder.mutation<unknown, { id: number; isOn: boolean }>({
+      query: ({ id, isOn }) => ({
+        url: withId(isOn ? bannerEndpoint.ENABLE : bannerEndpoint.DISABLE, id),
+        method: "PATCH",
       }),
-      extraOptions: {
-        onSuccess: () => {
-          addToast({
-            title: "Thông Báo",
-            description: "Xóa Banner thành công",
-            color: "success",
-          });
-        },
-      },
+      invalidatesTags: ["Property"],
     }),
   }),
 });
 
 export const {
   useGetBannerQuery,
-  useCreateBannerMutation,
-  useDeleteBannerMutation,
+  useGetAllBannerQuery,
+  useToggleBannerMutation,
 } = bannerApi;

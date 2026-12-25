@@ -9,6 +9,14 @@ export const siteConfig = {
       href: "/du-an",
     },
     {
+      label: "Tin tức",
+      href: "/tin-tuc",
+    },
+    {
+      label: "Tuyển dụng",
+      href: "/tuyen-dung",
+    },
+    {
       label: "Giới thiệu",
       href: "/gioi-thieu",
     },

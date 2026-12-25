@@ -1,155 +1,76 @@
 "use client";
+
+import { cn } from "@heroui/theme";
 import { Icon } from "@iconify/react";
 import Link from "next/link";
-import { FC, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
-interface ItemProps {
-  title: string;
-  to: string;
-  icon: JSX.Element;
-  selected: string;
-  setSelected: (title: string) => void;
-}
+import { adminMenu, findMenuItem } from "@/constants/admin-menu";
+import { UserRole } from "@/types";
+import { useLogout } from "@/utils/use-logout";
 
-export const Item: FC<ItemProps> = ({
-  title,
-  to,
-  icon,
-  selected,
-  setSelected,
-}) => {
-  return (
-    <Link
-      className={`flex items-center space-x-3 px-4 py-2 rounded-md transition-all ${selected === title ? "bg-gray-300 dark:bg-gray-600" : ""} text-gray-900 dark:text-gray-100 text-lg cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 w-full`}
-      href={to}
-      onClick={() => setSelected(title)}
-    >
-      {icon}
-      <span>{title}</span>
-    </Link>
-  );
-};
+const ITEM_STYLE =
+  "flex w-full items-center gap-3 rounded-md px-3 py-2 text-lg transition-colors hover:bg-default-200";
 
-const AdminSidebar = () => {
-  const [isCollapsed] = useState(false);
-  const [selected, setSelected] = useState("Dashboard");
-  const [mounted, setMounted] = useState(false);
+/** Narrow screens only have room for the icons. */
+const AdminSidebar = ({ role }: { role: UserRole }) => {
+  const pathname = usePathname();
+  const router = useRouter();
+  const logout = useLogout();
+  const current = findMenuItem(pathname);
 
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
+  const handleLogout = () => {
+    logout();
+    router.push("/");
+  };
 
   return (
-    <div
-      className={`fixed top-0 left-0 h-screen z-50 transition-all ${isCollapsed ? "w-20" : "w-64"} bg-white dark:bg-gray-900 shadow-lg p-4`}
+    <nav
+      aria-label="Menu quản trị"
+      className="sticky top-0 h-screen w-16 shrink-0 overflow-y-auto border-r border-default-200 bg-content1 p-2 md:w-64 md:p-4"
     >
-      <div className="flex items-center justify-center py-4">
-        {!isCollapsed && (
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            SONAHA
-          </h1>
-        )}
-      </div>
-
-      {/* Menu Items */}
-      <ul className="space-y-3">
-        <Item
-          icon={
+      <Link
+        className="block py-4 text-center text-2xl font-bold max-md:text-sm"
+        href="/"
+      >
+        SONAHA
+      </Link>
+      <ul className="space-y-2">
+        {adminMenu
+          .filter((item) => item.roles.includes(role))
+          .map((item) => (
+            <li key={item.to}>
+              <Link
+                aria-current={item === current ? "page" : undefined}
+                className={cn(
+                  ITEM_STYLE,
+                  item === current && "bg-default-200 font-medium",
+                )}
+                href={item.to}
+                title={item.title}
+              >
+                <Icon className="shrink-0" icon={item.icon} width={24} />
+                <span className="max-md:hidden">{item.title}</span>
+              </Link>
+            </li>
+          ))}
+        <li>
+          <button
+            className={ITEM_STYLE}
+            title="Đăng Xuất"
+            type="button"
+            onClick={handleLogout}
+          >
             <Icon
-              className="w-6 h-6 text-gray-600 dark:text-gray-300"
-              icon={"material-symbols:home"}
+              className="shrink-0"
+              icon="material-symbols:logout-rounded"
+              width={24}
             />
-          }
-          selected={selected}
-          setSelected={setSelected}
-          title="Trang Chủ"
-          to="/admin"
-        />
-        <Item
-          icon={
-            <Icon
-              className="w-6 h-6 text-gray-600 dark:text-gray-300"
-              icon={"material-symbols:wallpaper-slideshow"}
-            />
-          }
-          selected={selected}
-          setSelected={setSelected}
-          title="Quản Lý Banner"
-          to="/admin/banner"
-        />
-        <Item
-          icon={
-            <Icon
-              className="w-6 h-6 text-gray-600 dark:text-gray-300"
-              icon={"material-symbols:responsive-layout-outline"}
-            />
-          }
-          selected={selected}
-          setSelected={setSelected}
-          title="Dự Án"
-          to="/admin/proprities"
-        />
-        <Item
-          icon={
-            <Icon
-              className="w-6 h-6 text-gray-600 dark:text-gray-300"
-              icon={"material-symbols:ink-pen-rounded"}
-            />
-          }
-          selected={selected}
-          setSelected={setSelected}
-          title="Giới thiệu"
-          to="/admin/intro"
-        />
-        <Item
-          icon={
-            <Icon
-              className="w-6 h-6 text-gray-600 dark:text-gray-300"
-              icon={"material-symbols:newspaper"}
-            />
-          }
-          selected={selected}
-          setSelected={setSelected}
-          title="Tin Tức"
-          to="/admin/news"
-        />
-        <Item
-          icon={
-            <Icon
-              className="w-6 h-6 text-gray-600 dark:text-gray-300"
-              icon={"material-symbols:user-attributes-rounded"}
-            />
-          }
-          selected={selected}
-          setSelected={setSelected}
-          title="Người dùng"
-          to="/admin/users"
-        />
-        <Item
-          icon={
-            <Icon
-              className="w-6 h-6 text-gray-600 dark:text-gray-300"
-              icon={"material-symbols:animated-images"}
-            />
-          }
-          selected={selected}
-          setSelected={setSelected}
-          title="Media"
-          to="/admin/album"
-        />
-        <Item
-          icon={
-            <Icon
-              className="w-6 h-6"
-              icon={"material-symbols:logout-rounded"}
-            />
-          }
-          selected={selected}
-          setSelected={setSelected}
-          title="Đăng Xuất"
-          to="/"
-        />
+            <span className="max-md:hidden">Đăng Xuất</span>
+          </button>
+        </li>
       </ul>
-    </div>
+    </nav>
   );
 };
 

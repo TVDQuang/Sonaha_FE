@@ -22,19 +22,35 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
+import {
+  ForgotPasswordDialog,
+  ProfileDialog,
+  RegisterDialog,
+} from "./account-dialogs";
+
+import { STAFF } from "@/constants";
 import { useLoginMutation } from "@/store/queries/auth";
-import { clearLoginToken } from "@/store/slices/auth";
 import { LoginRequest, User } from "@/types";
-import { useAppDispatch, useAppSelector } from "@/utils/redux";
+import { getErrorMessage } from "@/utils/notify";
+import { useAppSelector } from "@/utils/redux";
+import { useLogout } from "@/utils/use-logout";
 
 export default function LoginButton() {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [isVisible, setIsVisible] = useState(false);
   const user = useAppSelector((state) => state?.auth?.user as User);
-  const dispatch = useAppDispatch();
+  const logout = useLogout();
+  const [dialog, setDialog] = useState<
+    "register" | "forgot" | "profile" | null
+  >(null);
+  const closeDialog = () => setDialog(null);
+  const switchTo = (next: "register" | "forgot") => {
+    onClose();
+    setDialog(next);
+  };
   const router = useRouter();
   const toggleVisibility = () => setIsVisible(!isVisible);
-  const { handleSubmit, control, reset, setValue } = useForm<LoginRequest>({
+  const { handleSubmit, control, setValue } = useForm<LoginRequest>({
     defaultValues: {
       email: "",
       password: "",
@@ -54,22 +70,23 @@ export default function LoginButton() {
       });
       onClose();
       setValue("password", "");
-    } catch {
+    } catch (error) {
       addToast({
         title: "Đăng nhập thất bại!",
+        description: getErrorMessage(error),
         color: "danger",
         classNames: {
           motionDiv: "z-[1000]",
         },
       });
-      reset();
+      setValue("password", "");
     }
   };
 
   return user === undefined ? (
     <>
       <Button color="primary" variant="solid" onPress={onOpen}>
-        Login
+        Đăng nhập
       </Button>
       <Modal
         backdrop="blur"
@@ -148,6 +165,22 @@ export default function LoginButton() {
                       />
                     )}
                   />
+                  <div className="flex justify-between text-sm">
+                    <button
+                      className="text-secondary hover:underline"
+                      type="button"
+                      onClick={() => switchTo("forgot")}
+                    >
+                      Quên mật khẩu?
+                    </button>
+                    <button
+                      className="text-secondary hover:underline"
+                      type="button"
+                      onClick={() => switchTo("register")}
+                    >
+                      Đăng ký tài khoản
+                    </button>
+                  </div>
                 </ModalBody>
                 <ModalFooter className="flex w-full items-end">
                   <Button variant="bordered" onPress={onClose}>
@@ -162,43 +195,48 @@ export default function LoginButton() {
           )}
         </ModalContent>
       </Modal>
+      {dialog === "register" && <RegisterDialog onClose={closeDialog} />}
+      {dialog === "forgot" && <ForgotPasswordDialog onClose={closeDialog} />}
     </>
   ) : (
-    <Dropdown placement="bottom-start">
-      <DropdownTrigger>
-        <UserDisplay
-          as="button"
-          avatarProps={{
-            isBordered: true,
-            src: user.avartar_url,
-          }}
-          className="mx-10"
-          description={user.email}
-          name={user.name}
-        />
-      </DropdownTrigger>
-      <DropdownMenu aria-label="User Actions" variant="flat">
-        {user.role_name === "admin" ? (
-          <DropdownItem
-            key="admin"
-            onPress={() => {
-              router.push("/admin");
+    <>
+      <Dropdown placement="bottom-start">
+        <DropdownTrigger>
+          <UserDisplay
+            as="button"
+            avatarProps={{
+              isBordered: true,
+              src: user.avartar_url ?? undefined,
             }}
-          >
-            <p className="font-bold">Xem trang admin</p>
+            className="mx-10"
+            description={user.email}
+            name={user.name}
+          />
+        </DropdownTrigger>
+        <DropdownMenu aria-label="User Actions" variant="flat">
+          {STAFF.includes(user.role_name) ? (
+            <DropdownItem
+              key="admin"
+              onPress={() => {
+                router.push("/admin");
+              }}
+            >
+              <p className="font-bold">Xem trang admin</p>
+            </DropdownItem>
+          ) : (
+            <></>
+          )}
+          <DropdownItem key="cai-dat" onPress={() => setDialog("profile")}>
+            Cài đặt
           </DropdownItem>
-        ) : (
-          <></>
-        )}
-        <DropdownItem key="cai-dat">Cài đặt</DropdownItem>
-        <DropdownItem
-          key="logout"
-          color="danger"
-          onPress={() => dispatch(clearLoginToken())}
-        >
-          Log Out
-        </DropdownItem>
-      </DropdownMenu>
-    </Dropdown>
+          <DropdownItem key="logout" color="danger" onPress={logout}>
+            Đăng xuất
+          </DropdownItem>
+        </DropdownMenu>
+      </Dropdown>
+      {dialog === "profile" && (
+        <ProfileDialog user={user} onClose={closeDialog} />
+      )}
+    </>
   );
 }

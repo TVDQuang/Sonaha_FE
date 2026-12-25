@@ -1,48 +1,100 @@
-const API_PREFIX = "";
-
 const propritiesEndpoint = {
-  GET_ALL_PROPRITIES: `${API_PREFIX}/proprities`,
-  GET_ID_PROPRITIES: `${API_PREFIX}/proprities/{ID}`,
-  CRAETE_PROPERTY: `${API_PREFIX}/proprities/createProprityDto`,
-  Del_ID_PROPRITIES: `${API_PREFIX}/proprities/deleteProperties/{ID}`,
-  UPDATE_ID_PROPRITIES: `${API_PREFIX}/proprities/update-property/{ID}`,
-  FILTER_PROPERTIES: `${API_PREFIX}/filtersearch/filterTinhThanhTypeKhoangGia`,
-  DETAIL_PROPERTIES: `/proprities/{id}`,
-  CREATE_TYPE_PROPERTIES: `${API_PREFIX}/proprities/createTypeProperties/{id}`,
+  LIST: "/proprities",
+  DETAIL: "/proprities/{id}",
+  CREATE: "/proprities/createProprity",
+  UPDATE: "/proprities/update-property/{id}",
+  TRASH: "/proprities/trash",
+  MOVE_TO_TRASH: "/proprities/move-to-trash/{id}",
+  RESTORE: "/proprities/restore-from-trash/{id}",
+  DELETE: "/proprities/delete-permanently/{id}",
+};
+
+const typePropertiesEndpoint = {
+  LIST: "/type-properties",
+  DETAIL: "/type-properties/{id}",
 };
 
 const bannerEndpoint = {
-  GET_ALL_BANNER: `${API_PREFIX}/Banner/getAllBanner`,
-  CREATE_BANNER: `${API_PREFIX}/Banner/newBanner`,
-  DELETE_BANNER: `${API_PREFIX}/Banner/deleteBanner/{id}`,
+  PUBLIC: "/proprities/banner",
+  ALL: "/proprities/AllBanner",
+  ENABLE: "/proprities/banners/{id}/enable",
+  DISABLE: "/proprities/banners/{id}/disable",
 };
+
 const provinceEndpoint = {
-  GET_ALL_PROVINCE: `${API_PREFIX}/province`,
-  GET_DISTRICTS: `${API_PREFIX}/province/{provinceID}/districts`,
-  GET_WARDS: `${API_PREFIX}/province/district/{districtID}/wards`,
+  GET_ALL_PROVINCE: "/province",
+  GET_DISTRICTS: "/province/{id}/districts",
+  GET_WARDS: "/province/district/{id}/wards",
 };
+
 const albumEndpoint = {
-  CRAETE_PROPERTY_IMG: `${API_PREFIX}/album/createImgList/{id}`,
-  CRAETE_PROPERTY_VIDEO: `${API_PREFIX}/album/createVideo/{id}`,
-  DELETE_ALBUM: `${API_PREFIX}/album/{id}`,
+  CREATE_IMAGES: "/album/createImgList/{id}",
+  CREATE_VIDEO: "/album/createVideo/{id}",
+  DELETE_MEDIA: "/album/media/{id}",
+  DELETE_ALBUM: "/album/{id}",
 };
+
+const contentEndpoint = {
+  CREATE: "/content/contentProperty",
+  DETAIL: "/content/{id}",
+};
+
+const commentEndpoint = {
+  DETAIL: "/comment/{id}",
+  CREATE: "/comment/cmProperties/{id}",
+  REPLY: "/comment/reply/{id}",
+};
+
 const authEndpoint = {
-  LOGIN: `${API_PREFIX}/auth/login`,
-  DETAIL: `${API_PREFIX}/auth/detail`,
-  CHECK_TOKEN: `${API_PREFIX}/auth/checkToken?token={token}`,
+  LOGIN: "/auth/login",
+  REGISTER: "/auth/register",
+  SEND_RESET_MAIL: "/auth/send_mail_reset_token",
+  RESET_PASSWORD: "/auth/reset_pass",
+  EXTEND_TOKEN: "/auth/extend-token",
+  DETAIL: "/auth/detail",
+  CHECK_TOKEN: "/auth/checkToken",
 };
+
+const userEndpoint = {
+  LIST: "/user/get-all-users",
+  CREATE: "/user/createNewUser",
+  UPDATE: "/user/UpdateUser/{id}",
+  UPDATE_SELF: "/user/updateUserByUser",
+  DELETE: "/user/deleteUser/{id}",
+};
+
 const contactEndpoint = {
-  SEND_CONTACT: `${API_PREFIX}/contact`,
-  GET_CONTACT: `${API_PREFIX}/contact`,
-  DELETE_CONTACT: `${API_PREFIX}/contact{id}`,
+  LIST: "/contact",
+  DETAIL: "/contact/{id}",
 };
+
+const notificationEndpoint = {
+  LIST: "/notification",
+  DETAIL: "/notification/{id}",
+  READ_ALL: "/notification/read-all",
+};
+
+const statsEndpoint = {
+  LIST: "/stats",
+  OVERVIEW: "/stats/overview",
+};
+
+/** "/user/{id}" and 5 become "/user/5" */
+const withId = (endpoint: string, id: number | string) =>
+  endpoint.replace("{id}", encodeURIComponent(id));
 
 export {
   albumEndpoint,
   authEndpoint,
   bannerEndpoint,
+  commentEndpoint,
   contactEndpoint,
+  contentEndpoint,
+  notificationEndpoint,
   propritiesEndpoint,
-  provinceEndpoint
+  provinceEndpoint,
+  statsEndpoint,
+  typePropertiesEndpoint,
+  userEndpoint,
+  withId,
 };
-

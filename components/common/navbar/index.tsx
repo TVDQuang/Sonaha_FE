@@ -16,14 +16,18 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import LoginButton from "../login";
+import NotificationBell from "../notification-bell";
 
 import Logo from "./logo";
 import SearchBox from "./search-box";
 
 import { siteConfig } from "@/config/site";
+import { User } from "@/types";
+import { useAppSelector } from "@/utils/redux";
 
 export const Navbar = () => {
   const pathname = usePathname();
+  const user = useAppSelector((state) => state.auth.user as User | undefined);
 
   const [scrollPosition, setScrollPosition] = useState(0);
 
@@ -84,6 +88,7 @@ export const Navbar = () => {
         <NavbarItem className="hidden sm:flex items-end gap-2">
           <SearchBox />
 
+          {user && <NotificationBell />}
           <LoginButton />
         </NavbarItem>
       </NavbarContent>
@@ -94,7 +99,8 @@ export const Navbar = () => {
 
       <NavbarMenu className="mt-10 pt-10">
         <SearchBox isMobile />
-        <div className="mx-4 mt-4 flex flex-col gap-2">
+        <div className="mx-4 mt-4 flex flex-col items-start gap-4">
+          <LoginButton />
           {siteConfig.navItems.map((item, index) => (
             <NavbarMenuItem key={`${item}-${index}`}>
               <Link color={"foreground"} href={item.href} size="lg">

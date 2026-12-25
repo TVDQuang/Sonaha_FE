@@ -1,24 +1,14 @@
-"use client";
-import React from "react";
+import { Metadata } from "next";
+import { ReactNode } from "react";
 
-import AdminSidebar from "@/components/common/Admin/sidebar/AdminSidebar";
 import AdminLayout from "@/components/common/admin-layout";
 
-export default function Layout({
+export const metadata: Metadata = {
+  title: "Quản trị",
+};
+
+export default function layout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <AdminLayout>
-      <div className="flex min-h-screen">
-        <div className="1500px:w-[16%] w-1/5">
-          <AdminSidebar />
-        </div>
-        <div className="w-[84%] flex flex-col">
-          <div className="flex-1 p-4 overflow-auto">{children}</div>
-        </div>
-      </div>
-    </AdminLayout>
-  );
+}: Readonly<{ children: ReactNode }>) {
+  return <AdminLayout>{children}</AdminLayout>;
 }

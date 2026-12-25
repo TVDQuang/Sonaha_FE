@@ -2,129 +2,102 @@
 
 import { Button } from "@heroui/button";
 import { Image } from "@heroui/image";
-import { cn } from "@heroui/theme";
 import { Icon } from "@iconify/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import NextLink from "next/link";
+import { TouchEvent, useEffect, useRef, useState } from "react";
 
 export interface CarouselImage {
   id: number;
   src: string;
-  name: string;
   title: string;
   des: string;
-  fallbackUrl: string;
+  href: string;
 }
 
 interface CarouselProps {
   images: CarouselImage[];
 }
 
+const SLIDE_INTERVAL = 3500;
+const SWIPE_DISTANCE = 50;
+
 export default function Carousel({ images }: Readonly<CarouselProps>) {
-  const [index, setIndex] = useState(0);
-  const [autoSlide, setAutoSlide] = useState<NodeJS.Timeout>();
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
-  const carouselRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState(0);
+  const touchStart = useRef(0);
+  // The list can get shorter while the page is open
+  const index = position % images.length;
 
-  console.log(images);
+  const move = (step: number) =>
+    setPosition((index + step + images.length) % images.length);
 
-  const privateNextSlide = useCallback(
-    () => setIndex((prev) => (prev + 1) % images.length),
-    [index, autoSlide],
-  );
-
-  const nextSlide = () => {
-    setIndex((prev) => (prev + 1) % images.length);
-    clearInterval(autoSlide);
-    setAutoSlide(setInterval(privateNextSlide, 3500));
-  };
-
-  const prevSlide = () => {
-    setIndex((prev) => (prev - 1 + images.length) % images.length);
-    clearInterval(autoSlide);
-    setAutoSlide(setInterval(privateNextSlide, 3500));
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchEnd = () => {
-    if (touchStart - touchEnd > 50) {
-      nextSlide();
-    }
-
-    if (touchStart - touchEnd < -50) {
-      prevSlide();
-    }
-  };
-
+  // Starts over after every change, so a slide always stays its full time
   useEffect(() => {
-    const autoSlide = setInterval(privateNextSlide, 3500);
+    const timer = setTimeout(() => move(1), SLIDE_INTERVAL);
 
-    setAutoSlide(autoSlide);
+    return () => clearTimeout(timer);
+  }, [index, images.length]);
 
-    return () => clearInterval(autoSlide);
-  }, []);
+  const handleTouchEnd = (event: TouchEvent) => {
+    const distance = touchStart.current - event.changedTouches[0].clientX;
+
+    if (Math.abs(distance) > SWIPE_DISTANCE) move(Math.sign(distance));
+  };
 
   return (
     <div
-      ref={carouselRef}
-      className="relative w-full h-[40vh] sm:h-[75vh] overflow-hidden"
+      className="relative h-[40vh] w-full overflow-hidden sm:h-[75vh]"
+      onTouchEnd={handleTouchEnd}
+      onTouchStart={(event) => {
+        touchStart.current = event.touches[0].clientX;
+      }}
     >
-      {images.map((img, i) => (
+      {images.map((image, i) => (
         <div
-          key={img.src}
-          className={`absolute inset-0 h-full transition-transform duration-700 ease-in-out z-0 ${
+          key={image.id}
+          aria-hidden={i !== index}
+          className={`absolute inset-0 h-full transition-transform duration-700 ease-in-out ${
             i === index ? "translate-x-0" : "translate-x-full"
           }`}
         >
           <Image
-            alt={img.name}
-            classNames={{
-              img: cn(
-                "pointer-events-none !object-cover -mb-[100%] w-[100vw] h-[40vh] sm:h-[75vh] rounded-none z-0",
-                { div: "rounded-none" },
-              ),
-              blurredImg: "rounded-none",
-            }}
-            fallbackSrc={img.fallbackUrl}
-            src={img.src}
+            removeWrapper
+            alt={image.title}
+            className="h-full w-full rounded-none object-cover"
+            src={image.src}
           />
-          <div className="absolute bottom-10 left-10 bg-[#ffffff7f] bg-opacity-50 p-4 rounded-xl text-white sm:block hidden z-[1] backdrop-blur-md">
-            <h2 className="text-xl font-bold text-black">{img.title}</h2>
-            <p className="text-sm text-black">{img.des}</p>
-          </div>
+          <NextLink
+            className="absolute bottom-10 left-10 z-10 hidden rounded-xl bg-white/50 p-4 text-black backdrop-blur-md sm:block"
+            href={image.href}
+            tabIndex={i === index ? 0 : -1}
+          >
+            <h2 className="text-xl font-bold">{image.title}</h2>
+            <p className="text-sm">{image.des}</p>
+          </NextLink>
         </div>
       ))}
 
-      <div
-        className="absolute inset-0 flex justify-between items-center px-6 z-0"
-        onTouchEnd={handleTouchEnd}
-        onTouchMove={handleTouchMove}
-        onTouchStart={handleTouchStart}
-      >
-        <Button
-          isIconOnly
-          className="bg-white/30 hover:bg-white/50"
-          variant="light"
-          onPress={prevSlide}
-        >
-          <Icon icon="mdi:chevron-left" width={30} />
-        </Button>
-        <Button
-          isIconOnly
-          className="bg-white/30 hover:bg-white/50"
-          variant="light"
-          onPress={nextSlide}
-        >
-          <Icon icon="mdi:chevron-right" width={30} />
-        </Button>
-      </div>
+      {images.length > 1 && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-between px-6">
+          <Button
+            isIconOnly
+            aria-label="Ảnh trước"
+            className="pointer-events-auto bg-white/30 hover:bg-white/50"
+            variant="light"
+            onPress={() => move(-1)}
+          >
+            <Icon icon="mdi:chevron-left" width={30} />
+          </Button>
+          <Button
+            isIconOnly
+            aria-label="Ảnh sau"
+            className="pointer-events-auto bg-white/30 hover:bg-white/50"
+            variant="light"
+            onPress={() => move(1)}
+          >
+            <Icon icon="mdi:chevron-right" width={30} />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

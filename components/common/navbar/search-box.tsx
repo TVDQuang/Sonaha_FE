@@ -10,11 +10,12 @@ import { Input } from "@heroui/input";
 import { Kbd } from "@heroui/kbd";
 import { cn } from "@heroui/theme";
 import { Icon } from "@iconify/react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useBackdrop } from "../backdrop";
 
-import { useGetAllProvinceQuery } from "@/store/queries/provinces";
+import { useGetProvinceQuery } from "@/store/queries/province";
 import { Province } from "@/types";
 
 interface SearchBoxProps {
@@ -23,8 +24,10 @@ interface SearchBoxProps {
 
 function SearchBox({ isMobile = false }: Readonly<SearchBoxProps>) {
   const searchRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const [text, setText] = useState("");
   const [backdrop, setBackdrop] = useBackdrop();
-  const { provinces, isFetching } = useGetAllProvinceQuery(undefined, {
+  const { provinces, isFetching } = useGetProvinceQuery(undefined, {
     selectFromResult: ({ data, isFetching }) => ({
       isFetching,
       provinces: (data as Province[]) ?? [],
@@ -59,10 +62,24 @@ function SearchBox({ isMobile = false }: Readonly<SearchBoxProps>) {
     [setBackdrop],
   );
 
+  const handleSearch = () => {
+    const params = new URLSearchParams();
+
+    if (text.trim()) params.set("name", text.trim());
+    if (selectedProvince) params.set("province", selectedProvince.name);
+    searchRef.current?.blur();
+    setBackdrop(false);
+    router.push(`/du-an?${params}`);
+  };
+
   const locationNav = useMemo(
     () => (
       <div className="flex align-middle">
-        <Button isIconOnly>
+        <Button
+          isIconOnly
+          aria-label="Bỏ chọn địa điểm"
+          onPress={() => setSelectedProvince(undefined)}
+        >
           <Icon fontSize={25} icon="solar:arrow-left-outline" />
         </Button>
         <p className="align-middle">{selectedProvince?.name}</p>
@@ -111,7 +128,7 @@ function SearchBox({ isMobile = false }: Readonly<SearchBoxProps>) {
                   }
                   variant="bordered"
                 >
-                  Địa điểm
+                  {selectedProvince?.name ?? "Địa điểm"}
                 </Button>
               </DropdownTrigger>
               <DropdownMenu
@@ -139,12 +156,15 @@ function SearchBox({ isMobile = false }: Readonly<SearchBoxProps>) {
             </Kbd>
           )
         }
-        placeholder="Search..."
+        placeholder="Tìm dự án..."
         startContent={
           <Icon color="#444444" fontSize={25} icon="hugeicons:search-02" />
         }
         type="search"
+        value={text}
         onFocus={handleFocus(true)}
+        onKeyDown={(event) => event.key === "Enter" && handleSearch()}
+        onValueChange={setText}
       />
     </>
   );

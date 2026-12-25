@@ -1,3 +1,5 @@
+import IntroductionArticles from "./articles";
+
 export default function GioiThieu() {
   return (
     <div className="max-w-7xl   mx-auto p-6 bg-white rounded-lg">
@@ -132,6 +134,8 @@ export default function GioiThieu() {
           </p>
         </div>
       </section>
+
+      <IntroductionArticles />
     </div>
   );
 }

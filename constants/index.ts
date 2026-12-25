@@ -1,107 +1,51 @@
+import { PropertyStatus, UserRole } from "@/types";
+
 export const BASE_URL = process.env.NEXT_PUBLIC_ENDPOINT;
 
 export const ACCESS_TOKEN = "__access_token";
-export const USER_INFO = "__user_info";
+export const REFRESH_TOKEN = "__refresh_token";
 
-export enum type_properties_typePropertiesName {
-  Apartment = "Căn hộ",
-  OfficeBuilding = "Tòa nhà văn phòng",
-  ShoppingCenter = "Trung tâm mua sắm",
-  NewUrbanArea = "Khu đô thị mới",
-  MixedUseDevelopment = "Phát triển đa chức năng",
-  SocialHousing = "Nhà ở xã hội",
-  EcoResort = "Khu nghỉ dưỡng sinh thái",
-  IndustrialPark = "Khu công nghiệp",
-  SemiDetachedVilla = "Biệt thự song lập",
-  Shophouse = "Nhà phố thương mại",
-  Townhouse = "Nhà phố",
-  OtherProject = "Dự án khác",
-  BeachLand = "Đất ven biển",
-  PerennialCropLand = "Đất trồng cây lâu năm",
-  Villa = "Biệt thự",
-  ResidentialPlot = "Đất ở",
-  StreetHouse = "Nhà mặt phố",
-  LuxuryApartment = "Căn hộ cao cấp",
-}
+/** Shown when a property or an article has no picture. */
+export const FALLBACK_IMAGE = "/sonaha.jpg";
 
-export const projectMenuItems = [
-  {
-    label: type_properties_typePropertiesName.Apartment,
-    href: "Apartment",
-  },
-  {
-    label: type_properties_typePropertiesName.OfficeBuilding,
-    href: "OfficeBuilding",
-  },
-  {
-    label: type_properties_typePropertiesName.ShoppingCenter,
-    href: "ShoppingCenter",
-  },
-  {
-    label: type_properties_typePropertiesName.NewUrbanArea,
-    href: "NewUrbanArea",
-  },
-  {
-    label: type_properties_typePropertiesName.MixedUseDevelopment,
-    href: "MixedUseDevelopment",
-  },
-  {
-    label: type_properties_typePropertiesName.SocialHousing,
-    href: "SocialHousing",
-  },
-  {
-    label: type_properties_typePropertiesName.EcoResort,
-    href: "EcoResort",
-  },
-  {
-    label: type_properties_typePropertiesName.IndustrialPark,
-    href: "IndustrialPark",
-  },
-  {
-    label: type_properties_typePropertiesName.SemiDetachedVilla,
-    href: "SemiDetachedVilla",
-  },
-  {
-    label: type_properties_typePropertiesName.Shophouse,
-    href: "Shophouse",
-  },
-  {
-    label: type_properties_typePropertiesName.Townhouse,
-    href: "Townhouse",
-  },
-  {
-    label: type_properties_typePropertiesName.OtherProject,
-    href: "OtherProject",
-  },
-  {
-    label: type_properties_typePropertiesName.BeachLand,
-    href: "BeachLand",
-  },
-  {
-    label: type_properties_typePropertiesName.PerennialCropLand,
-    href: "PerennialCropLand",
-  },
-  { label: type_properties_typePropertiesName.Villa, href: "Villa" },
-  {
-    label: type_properties_typePropertiesName.ResidentialPlot,
-    href: "ResidentialPlot",
-  },
-  {
-    label: type_properties_typePropertiesName.StreetHouse,
-    href: "StreetHouse",
-  },
-  {
-    label: type_properties_typePropertiesName.LuxuryApartment,
-    href: "LuxuryApartment",
-  },
+export const PROPERTY_STATUS: Record<PropertyStatus, string> = {
+  available: "Đang bán",
+  pending: "Đang chờ",
+  sold: "Đã bán",
+};
+
+export const DIRECTIONS: Record<string, string> = {
+  North: "Bắc",
+  Northeast: "Đông Bắc",
+  East: "Đông",
+  Southeast: "Đông Nam",
+  South: "Nam",
+  Southwest: "Tây Nam",
+  West: "Tây",
+  Northwest: "Tây Bắc",
+};
+
+export const USER_ROLES: Record<UserRole, string> = {
+  admin: "Quản trị viên",
+  manager: "Quản lý",
+  moderator: "Kiểm duyệt viên",
+  employee: "Nhân viên",
+  user: "Người dùng",
+};
+
+/** Same groups as in the API. */
+export const EDITORS: UserRole[] = ["admin", "manager"];
+export const STAFF: UserRole[] = ["admin", "manager", "moderator", "employee"];
+
+const BILLION = 1_000_000_000;
+
+export const PRICE_RANGES = [
+  { value: "0-2", label: "Dưới 2 tỷ", max: 2 * BILLION },
+  { value: "2-5", label: "2 - 5 tỷ", min: 2 * BILLION, max: 5 * BILLION },
+  { value: "5-10", label: "5 - 10 tỷ", min: 5 * BILLION, max: 10 * BILLION },
+  { value: "10-", label: "Trên 10 tỷ", min: 10 * BILLION },
 ];
-export enum HouseDirection {
-  NORTH = "Bắc",
-  SOUTH = "Nam",
-  EAST = "Đông",
-  WEST = "Tây",
-  NORTHEAST = "Đông Bắc",
-  NORTHWEST = "Tây Bắc",
-  SOUTHEAST = "Đông Nam",
-  SOUTHWEST = "Tây Nam",
-}
+
+/** { a: "A" } becomes [{ value: "a", label: "A" }], for select boxes. */
+export const toOptions = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }));

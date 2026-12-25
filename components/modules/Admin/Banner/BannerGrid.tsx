@@ -1,241 +1,71 @@
 "use client";
 
-import { Button } from "@heroui/button";
 import { Image } from "@heroui/image";
-import { Input } from "@heroui/input";
-import {
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-} from "@heroui/modal";
-import { addToast } from "@heroui/toast";
-import { Icon } from "@iconify/react";
-import { useState } from "react";
+import { Switch } from "@heroui/switch";
 
-import { BannerType } from "./_type/banner_type";
-
+import PageHeader from "@/components/common/Admin/page-header";
+import QueryState from "@/components/common/query-state";
+import { FALLBACK_IMAGE, PROPERTY_STATUS } from "@/constants";
 import {
-  useCreateBannerMutation,
-  useDeleteBannerMutation,
-  useGetBannerQuery,
+  useGetAllBannerQuery,
+  useToggleBannerMutation,
 } from "@/store/queries/banner";
+import { PropertyBanner } from "@/types/admin/proprity-type";
+import { notifyResult } from "@/utils/notify";
 
 const BannerGrid = () => {
-  const { data: banners, isLoading, error, refetch } = useGetBannerQuery({});
-  const [deleteBanner] = useDeleteBannerMutation();
-  const [createBanner] = useCreateBannerMutation();
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [pausedBanners, setPausedBanners] = useState<Record<number, boolean>>(
-    {},
-  );
+  const { data, isLoading, error } = useGetAllBannerQuery();
+  const [toggle] = useToggleBannerMutation();
 
-  // State cho form trong modal
-  const [title, setTitle] = useState("");
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [linkUrl, setLinkUrl] = useState("");
-  const [endDate, setEndDate] = useState("");
-
-  const toggleBannerStatus = (bannerId: number) => {
-    setPausedBanners((prev) => ({
-      ...prev,
-      [bannerId]: !prev[bannerId],
-    }));
-  };
-
-  const handleDelete = async (bannerID: number) => {
-    try {
-      await deleteBanner(bannerID).unwrap();
-      addToast({
-        title: "Thông Báo",
-        description: "Đã xóa banner thành công",
-        color: "success",
-      });
-      refetch();
-    } catch {
-      addToast({
-        title: "Lỗi",
-        description: "Xóa banner không thành công",
-        color: "danger",
-      });
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] || null;
-
-    setImageFile(file);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const formData = new FormData();
-
-    formData.append("tittle", title || "");
-    if (imageFile) formData.append("img", imageFile);
-    formData.append("link_url", linkUrl || "");
-    if (endDate) formData.append("end_date", endDate);
-
-    try {
-      await createBanner(formData).unwrap();
-      addToast({
-        title: "Thông Báo",
-        description: "Tạo banner thành công",
-        color: "success",
-      });
-      refetch();
-      setIsCreateModalOpen(false);
-      resetForm();
-    } catch {
-      addToast({
-        title: "Lỗi",
-        description: "Tạo banner không thành công",
-        color: "danger",
-      });
-    }
-  };
-
-  const resetForm = () => {
-    setTitle("");
-    setImageFile(null);
-    setLinkUrl("");
-    setEndDate("");
-  };
+  const handleToggle = (banner: PropertyBanner, isOn: boolean) =>
+    notifyResult(
+      toggle({ id: banner.property_id, isOn }).unwrap(),
+      isOn ? "Đã bật banner" : "Đã tắt banner",
+    );
 
   return (
-    <div className="p-4">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Danh sách Banner</h1>
-        <Button color="primary" onPress={() => setIsCreateModalOpen(true)}>
-          + Thêm mới
-        </Button>
-      </div>
-
-      {isLoading && <div>Loading...</div>}
-      {error && <div>Error loading properties</div>}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {banners?.map((banner: BannerType) => (
+    <>
+      <PageHeader title="Danh sách Banner" />
+      <p className="mb-6 text-default-500">
+        Ảnh đại diện của dự án được dùng làm banner ở trang chủ. Dự án đã bán
+        không bật được banner.
+      </p>
+      <QueryState
+        error={error}
+        isEmpty={data?.count === 0}
+        isLoading={isLoading}
+      />
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {data?.data.map((banner) => (
           <div
-            key={banner.banner_id}
-            className="bg-white shadow-md rounded-lg overflow-hidden"
+            key={banner.property_id}
+            className="overflow-hidden rounded-xl border border-default-200 bg-content1"
           >
             <Image
-              alt={banner.title}
-              className="w-full h-48 object-cover"
-              height={200}
-              src={banner.image_url}
-              width={300}
+              removeWrapper
+              alt={banner.name}
+              className="h-48 w-full rounded-none object-cover"
+              src={banner.thumbnail_url || FALLBACK_IMAGE}
             />
-            <div className="p-4 flex justify-between items-center">
-              <div>
-                <h3 className="text-lg font-semibold">{banner.title}</h3>
-                <p className="text-gray-500 text-sm">
-                  Bắt đầu: {new Date(banner.start_date).toLocaleDateString()}
+            <div className="flex items-center justify-between gap-3 p-4">
+              <div className="min-w-0">
+                <h2 className="truncate font-semibold">{banner.name}</h2>
+                <p className="text-sm text-default-500">
+                  {PROPERTY_STATUS[banner.status]}
                 </p>
               </div>
-              <div className="flex gap-2">
-                <button
-                  className="text-red-500 hover:text-red-700"
-                  onClick={() => handleDelete(banner.banner_id)}
-                >
-                  <Icon icon="mdi:trash-can" width={20} />
-                </button>
-                <button
-                  className="text-gray-500 hover:text-gray-700"
-                  onClick={() => toggleBannerStatus(banner.banner_id)}
-                >
-                  <Icon
-                    icon={
-                      pausedBanners[banner.banner_id]
-                        ? "mdi:play-circle"
-                        : "mdi:pause-circle"
-                    }
-                    width={20}
-                  />
-                </button>
-              </div>
+              <Switch
+                aria-label={`Hiển thị banner ${banner.name}`}
+                color="secondary"
+                isDisabled={!banner.banner_status && banner.status === "sold"}
+                isSelected={banner.banner_status}
+                onValueChange={(isOn) => handleToggle(banner, isOn)}
+              />
             </div>
           </div>
         ))}
       </div>
-
-      {/* Modal tạo banner */}
-      <Modal
-        className="overflow-y-auto max-h-[80vh]"
-        isOpen={isCreateModalOpen}
-        size="4xl"
-        onClose={() => setIsCreateModalOpen(false)}
-      >
-        <ModalContent>
-          <ModalHeader>Create New Banner</ModalHeader>
-          <ModalBody>
-            <form className="space-y-4" id="bannerForm" onSubmit={handleSubmit}>
-              <div>
-                <label className="block mb-1" htmlFor="title">
-                  Title
-                </label>
-                <Input
-                  required
-                  id="title"
-                  placeholder="Enter title"
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="block mb-1" htmlFor="img">
-                  Image
-                </label>
-                <input
-                  className="w-full p-2 border rounded-md"
-                  id="img"
-                  type="file"
-                  onChange={handleFileChange}
-                />
-              </div>
-              <div>
-                <label className="block mb-1" htmlFor="linkUrl">
-                  URL
-                </label>
-                <Input
-                  id="linkUrl"
-                  placeholder="Enter link URL"
-                  type="text"
-                  value={linkUrl}
-                  onChange={(e) => setLinkUrl(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="block mb-1" htmlFor="endDate">
-                  End Date
-                </label>
-                <Input
-                  id="endDate"
-                  type="datetime-local"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </div>
-            </form>
-          </ModalBody>
-          <ModalFooter>
-            <Button
-              color="secondary"
-              onPress={() => setIsCreateModalOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button color="primary" form="bannerForm" type="submit">
-              Create Banner
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
-    </div>
+    </>
   );
 };
 

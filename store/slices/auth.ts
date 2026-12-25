@@ -24,18 +24,25 @@ export const authSlice = createSlice({
     clearLoginToken: (state) => {
       state.user = undefined;
       state.isAuthenticatedAccount = false;
-      webStorageClient.setToken("");
+      webStorageClient.clearSession();
     },
   },
   extraReducers: (builder) => {
-    builder.addMatcher(
-      authApi.endpoints.login.matchFulfilled,
-      (state, action) => {
-        webStorageClient.setToken(action.payload?.result.token);
-        state.user = action.payload.result.user;
-        if (state.user.user_id) state.isAuthenticatedAccount = true;
-      },
-    );
+    builder
+      .addMatcher(authApi.endpoints.login.matchFulfilled, (state, action) => {
+        const { token, refreshToken, user } = action.payload.result;
+
+        webStorageClient.setToken(token);
+        webStorageClient.setRefreshToken(refreshToken);
+        state.user = user;
+        state.isAuthenticatedAccount = true;
+      })
+      .addMatcher(
+        authApi.endpoints.updateProfile.matchFulfilled,
+        (state, action) => {
+          state.user = action.payload.user;
+        },
+      );
   },
 });
 

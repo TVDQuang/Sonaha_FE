@@ -3,20 +3,21 @@ import { Image } from "@heroui/image";
 import { Icon } from "@iconify/react";
 import { useEffect, useRef, useState } from "react";
 
+import { isVideo as isVideoFile } from "@/utils/media";
+
 interface AlbumRendererProps {
   propertyImages: string[];
+  status: string;
 }
 
 const ThumbnailGrid = ({
   items,
   currentIndex,
   onSelect,
-  isVideoFile,
 }: {
   items: string[];
   currentIndex: number;
   onSelect: (index: number) => void;
-  isVideoFile: (fileName: string) => boolean;
 }) => (
   <div className="flex justify-center gap-4 overflow-x-auto py-2 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-100">
     {items.map((item, index) => (
@@ -35,12 +36,12 @@ const ThumbnailGrid = ({
           <Image
             alt={`Thumbnail ${index + 1}`}
             className="w-full h-full object-cover"
-            classNames={{ wrapper: "h-full" }}
+            classNames={{ wrapper: "h-full !max-w-full" }}
             loading="lazy"
             src={item}
           />
           {isVideoFile(item) && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50">
               <Icon
                 className="w-6 h-6 text-white"
                 icon="material-symbols:play-arrow-rounded"
@@ -53,7 +54,7 @@ const ThumbnailGrid = ({
   </div>
 );
 
-const AlbumRenderer = ({ propertyImages }: AlbumRendererProps) => {
+const AlbumRenderer = ({ propertyImages, status }: AlbumRendererProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isCarouselOpen, setIsCarouselOpen] = useState(false);
@@ -80,8 +81,6 @@ const AlbumRenderer = ({ propertyImages }: AlbumRendererProps) => {
 
   const handleVideoPlay = () => setIsPlaying(true);
   const handleVideoPause = () => setIsPlaying(false);
-  const videoRegex = /\.(mp4|webm|ogg)$/i;
-  const isVideoFile = (fileName: string) => videoRegex.exec(fileName) !== null;
 
   const renderMedia = (index: number) => {
     const item = propertyImages[index];
@@ -106,7 +105,7 @@ const AlbumRenderer = ({ propertyImages }: AlbumRendererProps) => {
           <Image
             alt={`Property ${index + 1}`}
             className="w-full h-full object-cover"
-            classNames={{ wrapper: "h-full" }}
+            classNames={{ wrapper: "h-full !max-w-full" }}
             loading="lazy"
             src={item}
           />
@@ -134,10 +133,10 @@ const AlbumRenderer = ({ propertyImages }: AlbumRendererProps) => {
             onClick={() => handleImageClick(currentIndex)}
           >
             {renderMedia(currentIndex)}
-            <div className="absolute top-4 left-4 bg-green-500 text-white px-3 py-1 rounded-lg text-sm font-medium shadow-md">
-              Đăng bán
+            <div className="absolute top-4 left-4 z-10 bg-green-500 text-white px-3 py-1 rounded-lg text-sm font-medium shadow-md">
+              {status}
             </div>
-            <div className="absolute bottom-6 right-6 bg-black/50 text-white px-3 py-1 rounded-lg text-sm font-medium flex items-center gap-2">
+            <div className="absolute bottom-6 right-6 z-10 bg-black/50 text-white px-3 py-1 rounded-lg text-sm font-medium flex items-center gap-2">
               <Icon className="w-5 h-5" icon="material-symbols:image-rounded" />
               <span>{propertyImages.length}</span>
             </div>
@@ -160,7 +159,6 @@ const AlbumRenderer = ({ propertyImages }: AlbumRendererProps) => {
 
         <ThumbnailGrid
           currentIndex={currentIndex}
-          isVideoFile={isVideoFile}
           items={propertyImages}
           onSelect={setCurrentIndex}
         />
@@ -213,7 +211,6 @@ const AlbumRenderer = ({ propertyImages }: AlbumRendererProps) => {
           {renderMedia(currentIndex)}
           <ThumbnailGrid
             currentIndex={currentIndex}
-            isVideoFile={isVideoFile}
             items={propertyImages}
             onSelect={setCurrentIndex}
           />

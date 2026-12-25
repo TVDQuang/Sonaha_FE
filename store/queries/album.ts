@@ -1,84 +1,40 @@
-import { addToast } from "@heroui/toast";
-
 import { baseApi } from "../base";
 
-import { albumEndpoint } from "@/constants/endpoints";
+import { albumEndpoint, withId } from "@/constants/endpoints";
+
+type Upload = { id: number; body: FormData };
 
 export const albumApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    createImg: builder.mutation<any, FormData>({
-      query: (NewImgData) => {
-        const propertyId = NewImgData.get("id"); // Lấy id từ FormData
-
-        if (!propertyId) {
-          throw new Error("Property ID is required");
-        }
-        // Ép kiểu propertyId thành string và thay thế vào URL
-        const url = albumEndpoint.CRAETE_PROPERTY_IMG.replace(
-          "{id}",
-          propertyId.toString(),
-        );
-
-        return {
-          url,
-          method: "POST",
-          body: NewImgData,
-        };
-      },
-      extraOptions: {
-        onSuccess: () => {
-          addToast({
-            title: "Thông Báo",
-            description: "Tạo mới ảnh thành công",
-            color: "success",
-          });
-        },
-      },
+    createImg: builder.mutation<unknown, Upload>({
+      query: ({ id, body }) => ({
+        url: withId(albumEndpoint.CREATE_IMAGES, id),
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Property"],
     }),
-
-    createVideo: builder.mutation<any, FormData>({
-      query: (newVideoData) => {
-        const propertyId = newVideoData.get("id"); // Lấy id từ FormData
-
-        if (!propertyId) {
-          throw new Error("Property ID is required");
-        }
-        // Ép kiểu propertyId thành string và thay thế vào URL
-        const url = albumEndpoint.CRAETE_PROPERTY_VIDEO.replace(
-          "{id}",
-          propertyId.toString(),
-        );
-
-        return {
-          url,
-          method: "POST",
-          body: newVideoData,
-        };
-      },
-      extraOptions: {
-        onSuccess: () => {
-          addToast({
-            title: "Thông Báo",
-            description: "Tạo mới video thành công",
-            color: "success",
-          });
-        },
-      },
+    createVideo: builder.mutation<unknown, Upload>({
+      query: ({ id, body }) => ({
+        url: withId(albumEndpoint.CREATE_VIDEO, id),
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Property"],
     }),
-    deleteAlbum: builder.mutation<any, any>({
-      query: (id) => ({
-        url: albumEndpoint.DELETE_ALBUM.replace("{id}", id),
+    deleteMedia: builder.mutation<unknown, number>({
+      query: (imageId) => ({
+        url: withId(albumEndpoint.DELETE_MEDIA, imageId),
         method: "DELETE",
       }),
-      extraOptions: {
-        onSuccess: () => {
-          addToast({
-            title: "Thông Báo",
-            description: "Xóa album thành công",
-            color: "success",
-          });
-        },
-      },
+      invalidatesTags: ["Property"],
+    }),
+    deleteAlbum: builder.mutation<unknown, number>({
+      query: (propertyId) => ({
+        url: withId(albumEndpoint.DELETE_ALBUM, propertyId),
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Property"],
     }),
   }),
 });
@@ -86,5 +42,6 @@ export const albumApi = baseApi.injectEndpoints({
 export const {
   useCreateImgMutation,
   useCreateVideoMutation,
+  useDeleteMediaMutation,
   useDeleteAlbumMutation,
 } = albumApi;
